@@ -281,6 +281,6 @@ function save_row(string $table, string|array $pk, array $columns, array $data, 
 function delete_row(string $table, string|array $pk, string $rawId): void {
     $dbc = DB::get_connection();
     [$whereSql, $params] = pk_where($pk, $rawId);
-    $stmt = $dbc->prepare('DELETE FROM ' . ident($table) . " WHERE $whereSql");
+    $stmt = $dbc->prepare('DELETE FROM ' . ident($table) . " WHERE $whereSql LIMIT 1");
     $stmt->execute($params);
 }
