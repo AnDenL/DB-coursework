@@ -41,7 +41,7 @@ function parse_enum(string $type): array {
 function enum_label(string $val): string {
     static $map = [
 
-        'Freezing'     => 'Дужк холодний',
+        'Freezing'     => 'Дуже холодний',
         'Cold'         => 'Холодний',
         'Temperate'    => 'Помірний',
         'Warm'         => 'Теплий',

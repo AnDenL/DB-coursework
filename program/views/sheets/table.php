@@ -1,7 +1,9 @@
 <?php
-$actionBase = $tableBasePath ?? $basePath;
+$actionBase = rtrim((string)($tableBasePath ?? $basePath), '/');
+$actionBase = preg_replace('#/save$#', '', $actionBase) ?: '/';
 $canWrite   = DB::can_write();
-$isEditing  = $canWrite && isset($editId, $record) && $record !== null;
+$editIdStr  = isset($editId) ? trim((string)$editId) : '';
+$isEditing  = $canWrite && $editIdStr !== '' && isset($record) && $record !== null;
 
 $headerToField  = [];
 $pivotsByTarget = [];
@@ -19,7 +21,7 @@ $schemeMap = $isEditing ? array_column(get_scheme($table), null, 'Field') : [];
 
 <?php if ($isEditing): ?>
     <form id="inline-edit" method="POST"
-          action="<?= htmlspecialchars($actionBase) ?>/save?edit=<?= urlencode((string)$editId) ?>"
+          action="<?= htmlspecialchars($actionBase) ?>/save?edit=<?= urlencode($editIdStr) ?>"
           enctype="multipart/form-data"></form>
 <?php endif; ?>
 
@@ -46,13 +48,9 @@ $schemeMap = $isEditing ? array_column(get_scheme($table), null, 'Field') : [];
                     <?php if (!$editThisRow): ?>
                         <?php include 'block.php'; ?>
                     <?php else: ?>
-                        <?php
+                    <?php
                         [$field, $meta] = $headerToField[$colName] ?? [null, null];
-                        $col      = $field ? ($schemeMap[$field] ?? null) : null;
-                        $val      = $field ? ($record[$field] ?? '') : '';
-                        $isPhoto  = $field && str_contains($field, '_path');
-                        $required = ($col && $col['Null'] === 'NO' && $col['Default'] === null && !$isPhoto) ? 'required' : '';
-                        $maxLen   = ($col && preg_match('/^varchar\((\d+)\)/i', $col['Type'], $m)) ? 'maxlength="' . (int)$m[1] . '"' : '';
+                        $col = $field ? ($schemeMap[$field] ?? null) : null;
                         ?>
                         <td>
                             <?php if ($meta instanceof Subquery && $meta->table !== null && isset($pivotsByTarget[$meta->table])): ?>
@@ -69,51 +67,12 @@ $schemeMap = $isEditing ? array_column(get_scheme($table), null, 'Field') : [];
                                     <?= is_string($cellVal) ? htmlspecialchars($cellVal) : '—' ?>
                                 </span>
 
-                            <?php elseif ($meta instanceof Foreign): ?>
-                                <?php $options = get_foreign($dbc, $meta->table, $meta->column); ?>
-                                <select form="inline-edit" name="<?= htmlspecialchars($field) ?>" class="form-control" style="min-width:140px; padding:0.35rem 0.5rem;" <?= $required ?>>
-                                    <option value="">—</option>
-                                    <?php foreach ($options as $optId => $opt): ?>
-                                        <option value="<?= (int)$optId ?>" <?= (string)$val === (string)$optId ? 'selected' : '' ?>>
-                                            <?= htmlspecialchars((string)$opt['label']) ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-
-                            <?php elseif (str_starts_with($col['Type'], 'enum(')): ?>
-                                <select form="inline-edit" name="<?= htmlspecialchars($field) ?>" class="form-control" style="min-width:120px; padding:0.35rem 0.5rem;" <?= $required ?>>
-                                    <?php foreach (parse_enum($col['Type']) as $opt): ?>
-                                        <option value="<?= htmlspecialchars($opt) ?>" <?= (string)$val === (string)$opt ? 'selected' : '' ?>>
-                                            <?= htmlspecialchars(enum_label($opt)) ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-
-                            <?php elseif ($isPhoto): ?>
-                                <div style="display:flex; align-items:center; gap:0.5rem;">
-                                    <?php if (!empty($val)): ?>
-                                        <img src="/<?= htmlspecialchars(ltrim((string)$val, '/')) ?>" alt=""
-                                             style="width: 44px; height: 44px; object-fit: cover; border-radius: 25%; border: 1px solid #ccc; flex-shrink: 0;">
-                                    <?php endif; ?>
-                                    <input form="inline-edit" type="file" name="<?= htmlspecialchars($field) ?>"
-                                           accept="image/jpeg,image/png,image/webp,image/gif"
-                                           style="max-width:165px; font-size:0.8rem;">
-                                </div>
-
-                            <?php elseif (str_contains($col['Type'], 'text')): ?>
-                                <textarea form="inline-edit" name="<?= htmlspecialchars($field) ?>" rows="2"
-                                          class="form-control" style="min-width:180px; padding:0.35rem 0.5rem; resize:vertical;" <?= $required ?>><?= htmlspecialchars((string)$val) ?></textarea>
-
                             <?php else: ?>
                                 <?php
-                                $bounds = col_bounds($col['Type']);
-                                $type   = $bounds !== null ? 'number' : ($col['Type'] === 'date' ? 'date' : 'text');
+                                $formAttr = 'form="inline-edit"';
+                                $val      = $record[$field] ?? '';
+                                include __DIR__ . '/field.php';
                                 ?>
-                                <input form="inline-edit" type="<?= $type ?>" name="<?= htmlspecialchars($field) ?>"
-                                       value="<?= htmlspecialchars((string)$val) ?>"
-                                       <?= $bounds ? 'min="' . htmlspecialchars($bounds['min']) . '" max="' . htmlspecialchars($bounds['max']) . '" step="' . htmlspecialchars($bounds['step']) . '"' : '' ?>
-                                       class="form-control" style="min-width:110px; padding:0.35rem 0.5rem;"
-                                       <?= $required ?> <?= $maxLen ?>>
                             <?php endif; ?>
                         </td>
                     <?php endif; ?>

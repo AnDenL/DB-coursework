@@ -24,17 +24,18 @@ CREATE TABLE researchers (
 CREATE TABLE equipment (
     id SERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL UNIQUE,
-    estimated_cost DECIMAL(10, 2) NOT NULL
+    estimated_cost DECIMAL(10, 2) NOT NULL CHECK (estimated_cost >= 0)
 );
 
 CREATE TABLE expeditions (
     id SERIAL PRIMARY KEY,
     title VARCHAR(100) NOT NULL UNIQUE,
     region_id BIGINT UNSIGNED NOT NULL,
-    budget DECIMAL(10, 2) NOT NULL,
+    budget DECIMAL(10, 2) NOT NULL CHECK (budget >= 0),
     start_date DATE NOT NULL,
-    end_date DATE,              -- NULL = expedition haven't ended yet
+    end_date DATE CHECK (end_date >= start_date), -- NULL = expedition haven't ended yet
 
+    CONSTRAINT chk_expeditions_dates CHECK (end_date IS NULL OR end_date >= start_date),
     FOREIGN KEY (region_id) REFERENCES regions(id)
 );
 
@@ -70,3 +71,37 @@ CREATE TABLE artifacts (
 
     FOREIGN KEY (expedition_id) REFERENCES expeditions(id)
 );
+
+CREATE OR REPLACE VIEW v_expeditions_summary AS
+SELECT e.id AS expedition_id,
+       e.title AS expedition,
+       r.name AS region,
+       e.budget,
+       COUNT(DISTINCT a.id) AS artifacts_count,
+       COALESCE(SUM(a.estimated_value), 0) AS total_artifacts_value
+FROM expeditions e
+LEFT JOIN regions r ON r.id = e.region_id
+LEFT JOIN artifacts a ON a.expedition_id = e.id
+GROUP BY e.id, e.title, r.name, e.budget
+ORDER BY total_artifacts_value DESC;
+
+CREATE OR REPLACE VIEW v_researchers_summary AS
+SELECT res.id AS researcher_id,
+       res.full_name,
+       res.academic_degree,
+       COUNT(em.expedition_id) AS expeditions_count
+FROM researchers res
+LEFT JOIN expedition_members em ON em.researcher_id = res.id
+GROUP BY res.id, res.full_name, res.academic_degree
+ORDER BY expeditions_count DESC;
+
+CREATE OR REPLACE VIEW v_equipment_summary AS
+SELECT eq.id AS equipment_id,
+       eq.name,
+       eq.estimated_cost,
+       COALESCE(SUM(ee.count), 0) AS total_used,
+       COALESCE(SUM(ee.count), 0) * eq.estimated_cost AS total_cost
+FROM equipment eq
+LEFT JOIN expedition_equipment ee ON ee.equipment_id = eq.id
+GROUP BY eq.id, eq.name, eq.estimated_cost
+ORDER BY total_cost DESC;
