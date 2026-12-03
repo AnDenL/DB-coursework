@@ -1,14 +1,4 @@
 <?php
-/**
- * Очікує:
- * $pField      — назва поля Pivot (напр. 'members_pivot')
- * $pMeta       — об'єкт Pivot
- * $dbc         — PDO
- * $editId      — ID запису або null
- * $record      — масив даних форми або null
- * $formAttr    — рядок атрибута форми ('form="inline-edit"' або '')
- * $costTargetId — ID елемента в таблиці для живого оновлення суми (або '')
- */
 $formAttr     ??= '';
 $costTargetId ??= '';
 $modalId        = 'pivot-modal-' . $pField;

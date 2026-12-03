@@ -21,8 +21,8 @@ $schemeMap = $isEditing ? array_column(get_scheme($table), null, 'Field') : [];
 
 <?php if ($isEditing): ?>
     <form id="inline-edit" method="POST"
-          action="<?= htmlspecialchars($actionBase) ?>/save?edit=<?= urlencode($editIdStr) ?>"
-          enctype="multipart/form-data"></form>
+            action="<?= htmlspecialchars($actionBase) ?>/save?edit=<?= urlencode($editIdStr) ?>"
+            enctype="multipart/form-data"></form>
 <?php endif; ?>
 
 <div class="table-wrap">
@@ -86,7 +86,7 @@ $schemeMap = $isEditing ? array_column(get_scheme($table), null, 'Field') : [];
                         <?php else: ?>
                             <a href="<?= htmlspecialchars($actionBase) ?>?edit=<?= urlencode($rowId) ?>" class="btn btn-secondary">Редагувати</a>
                             <form method="POST" action="<?= htmlspecialchars($actionBase) ?>/delete?id=<?= urlencode($rowId) ?>" style="display:inline;"
-                                  onsubmit="return confirm('Видалити цей запис?');">
+                                    onsubmit="return confirm('Видалити цей запис?');">
                                 <?php if (!empty($returnUrl)): ?>
                                     <input type="hidden" name="_redirect" value="<?= htmlspecialchars($returnUrl) ?>">
                                 <?php endif; ?>

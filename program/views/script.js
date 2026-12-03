@@ -79,10 +79,6 @@ document.querySelectorAll('.pivot-modal').forEach(dialog => {
         const budget = Number(document.querySelector('input[name="budget"]')?.value || 0);
         const diff   = budget - total;
 
-        if (costEl) {
-            costEl.innerHTML = `Сума: ${total.toLocaleString('uk-UA')} грн` +
-                (budget > 0 ? ` (залишок: <span style="color:${diff < 0 ? 'var(--danger)' : 'var(--success)'}">${diff.toLocaleString('uk-UA')} грн</span>)` : '');
-        }
         if (cellCostEl) {
             cellCostEl.textContent = total.toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' грн';
         }

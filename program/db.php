@@ -67,7 +67,8 @@ class DB {
                 $_SESSION = [];
                 session_regenerate_id(true);
                 $_SESSION['csrf_token']    = bin2hex(random_bytes(32));
-                $_SESSION['flash_warning'] = 'Сесію завершено через 15 хвилин неактивності (виконано автоматичний вихід).';
+                $minutes = (int)($ttl / 60);
+                $_SESSION['flash_warning'] = "Сесію завершено через {$minutes} хвилин неактивності (виконано автоматичний вихід).";
                 return;
             }
             $_SESSION['last_activity'] = time();
